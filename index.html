@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>心流 MindFlow - 让想法落地的个人效率工具</title>
+  <meta name="description" content="心流 MindFlow - 快速捕获想法，智能拆解任务，每日聚焦三件事，告别拖延焦虑。">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a0a12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="心流">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Quick Capture Bar -->
+    <div class="capture-bar" id="captureBar">
+      <div class="capture-inner">
+        <div class="capture-icon">💡</div>
+        <input 
+          type="text" 
+          id="captureInput" 
+          class="capture-input" 
+          placeholder="有什么想法？快速记录下来... (Enter 保存)"
+          autocomplete="off"
+        >
+        <div class="capture-hint">
+          <kbd>Enter</kbd> 保存到收件箱
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <span class="logo-icon">🌊</span>
+            <span class="logo-text">心流</span>
+          </div>
+          <span class="logo-subtitle">MindFlow</span>
+        </div>
+
+        <nav class="nav">
+          <div class="nav-section">
+            <div class="nav-section-title">核心</div>
+            <button class="nav-item active" data-view="inbox" id="nav-inbox">
+              <span class="nav-icon">📥</span>
+              <span class="nav-label">收件箱</span>
+              <span class="nav-badge" id="badge-inbox">0</span>
+            </button>
+            <button class="nav-item" data-view="today" id="nav-today">
+              <span class="nav-icon">🎯</span>
+              <span class="nav-label">今日聚焦</span>
+              <span class="nav-badge" id="badge-today">0</span>
+            </button>
+          </div>
+
+          <div class="nav-section">
+            <div class="nav-section-title">分类</div>
+            <button class="nav-item" data-view="quick" id="nav-quick">
+              <span class="nav-icon">⚡</span>
+              <span class="nav-label">立即做</span>
+              <span class="nav-badge" id="badge-quick">0</span>
+            </button>
+            <button class="nav-item" data-view="scheduled" id="nav-scheduled">
+              <span class="nav-icon">📅</span>
+              <span class="nav-label">安排做</span>
+              <span class="nav-badge" id="badge-scheduled">0</span>
+            </button>
+            <button class="nav-item" data-view="someday" id="nav-someday">
+              <span class="nav-icon">💭</span>
+              <span class="nav-label">以后看</span>
+              <span class="nav-badge" id="badge-someday">0</span>
+            </button>
+          </div>
+
+          <div class="nav-section">
+            <div class="nav-section-title">归档</div>
+            <button class="nav-item" data-view="done" id="nav-done">
+              <span class="nav-icon">✅</span>
+              <span class="nav-label">已完成</span>
+              <span class="nav-badge" id="badge-done">0</span>
+            </button>
+            <button class="nav-item" data-view="trash" id="nav-trash">
+              <span class="nav-icon">🗑️</span>
+              <span class="nav-label">不重要</span>
+              <span class="nav-badge" id="badge-trash">0</span>
+            </button>
+          </div>
+
+          <div class="nav-section">
+            <div class="nav-section-title">同步</div>
+            <button class="nav-item" data-view="sync" id="nav-sync">
+              <span class="nav-icon">🔄</span>
+              <span class="nav-label">数据同步</span>
+              <span class="nav-badge"></span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Daily Stats -->
+        <div class="sidebar-footer">
+          <div class="daily-stats">
+            <div class="stat-ring" id="statRing">
+              <svg viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" class="ring-bg"/>
+                <circle cx="40" cy="40" r="34" class="ring-fill" id="ringFill"/>
+              </svg>
+              <span class="stat-number" id="statNumber">0/3</span>
+            </div>
+            <div class="stat-text">
+              <span class="stat-title">今日进度</span>
+              <span class="stat-desc" id="statDesc">选择今日聚焦任务</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Content Area -->
+      <main class="content" id="content">
+        <!-- View: Inbox -->
+        <div class="view active" id="view-inbox">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">📥 收件箱</h1>
+              <p class="view-desc">所有新捕获的想法都在这里，花几秒钟给它们分个类吧</p>
+            </div>
+            <div class="view-actions">
+              <button class="btn btn-outline" id="btnClearProcessed" title="清理已分类的项目">
+                🧹 清理已处理
+              </button>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-inbox"></div>
+          <div class="empty-state" id="empty-inbox">
+            <div class="empty-icon">🎉</div>
+            <div class="empty-title">收件箱清空了！</div>
+            <div class="empty-desc">没有待处理的想法，去享受当下吧</div>
+          </div>
+        </div>
+
+        <!-- View: Today -->
+        <div class="view" id="view-today">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">🎯 今日聚焦</h1>
+              <p class="view-desc">今天只做这三件事，完成就是满分</p>
+            </div>
+            <div class="view-actions">
+              <button class="btn btn-primary" id="btnPickTasks">
+                ✨ 选择今日任务
+              </button>
+            </div>
+          </div>
+          <div class="today-slots" id="todaySlots">
+            <div class="today-slot empty" data-slot="0" id="todaySlot0">
+              <div class="slot-number">1</div>
+              <div class="slot-content">
+                <span class="slot-placeholder">点击"选择今日任务"添加</span>
+              </div>
+            </div>
+            <div class="today-slot empty" data-slot="1" id="todaySlot1">
+              <div class="slot-number">2</div>
+              <div class="slot-content">
+                <span class="slot-placeholder">点击"选择今日任务"添加</span>
+              </div>
+            </div>
+            <div class="today-slot empty" data-slot="2" id="todaySlot2">
+              <div class="slot-number">3</div>
+              <div class="slot-content">
+                <span class="slot-placeholder">点击"选择今日任务"添加</span>
+              </div>
+            </div>
+          </div>
+          <div class="motivation-card" id="motivationCard">
+            <div class="motivation-text">"做了60分的事 > 计划了100分但没做的事"</div>
+          </div>
+        </div>
+
+        <!-- View: Quick -->
+        <div class="view" id="view-quick">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">⚡ 立即做</h1>
+              <p class="view-desc">2分钟内能搞定的事，现在就做</p>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-quick"></div>
+          <div class="empty-state" id="empty-quick">
+            <div class="empty-icon">⚡</div>
+            <div class="empty-title">没有快速任务</div>
+            <div class="empty-desc">从收件箱分类过来吧</div>
+          </div>
+        </div>
+
+        <!-- View: Scheduled -->
+        <div class="view" id="view-scheduled">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">📅 安排做</h1>
+              <p class="view-desc">需要安排时间完成的任务</p>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-scheduled"></div>
+          <div class="empty-state" id="empty-scheduled">
+            <div class="empty-icon">📅</div>
+            <div class="empty-title">没有计划任务</div>
+            <div class="empty-desc">从收件箱分类过来吧</div>
+          </div>
+        </div>
+
+        <!-- View: Someday -->
+        <div class="view" id="view-someday">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">💭 以后看</h1>
+              <p class="view-desc">不急的想法，有空时再探索</p>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-someday"></div>
+          <div class="empty-state" id="empty-someday">
+            <div class="empty-icon">💭</div>
+            <div class="empty-title">没有待定项</div>
+            <div class="empty-desc">有些想法可以先放一放</div>
+          </div>
+        </div>
+
+        <!-- View: Done -->
+        <div class="view" id="view-done">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">✅ 已完成</h1>
+              <p class="view-desc">看看你完成了多少，给自己点个赞 👍</p>
+            </div>
+            <div class="view-actions">
+              <button class="btn btn-outline" id="btnClearDone">🧹 清空</button>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-done"></div>
+          <div class="empty-state" id="empty-done">
+            <div class="empty-icon">🏁</div>
+            <div class="empty-title">还没有完成的任务</div>
+            <div class="empty-desc">完成任务后会出现在这里</div>
+          </div>
+        </div>
+
+        <!-- View: Trash -->
+        <div class="view" id="view-trash">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">🗑️ 不重要</h1>
+              <p class="view-desc">放下不重要的，才能专注重要的</p>
+            </div>
+            <div class="view-actions">
+              <button class="btn btn-outline" id="btnClearTrash">🧹 清空</button>
+            </div>
+          </div>
+          <div class="task-list" id="taskList-trash"></div>
+          <div class="empty-state" id="empty-trash">
+            <div class="empty-icon">🍃</div>
+            <div class="empty-title">这里很干净</div>
+            <div class="empty-desc">勇敢删掉不重要的想法吧</div>
+          </div>
+        </div>
+
+        <!-- View: Sync -->
+        <div class="view" id="view-sync">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">🔄 数据同步</h1>
+              <p class="view-desc">在手机和电脑之间同步你的任务数据</p>
+            </div>
+          </div>
+
+          <!-- Method 1: Manual sync -->
+          <div class="sync-section">
+            <h3 class="sync-section-title">📦 手动导入导出</h3>
+            <p class="sync-section-desc">适合偶尔同步，将数据导出为文件，在另一台设备导入</p>
+            <div class="sync-actions">
+              <button class="btn btn-primary" id="btnExportData">📤 导出数据</button>
+              <label class="btn btn-outline" id="btnImportLabel">
+                📥 导入数据
+                <input type="file" id="btnImportData" accept=".json" style="display:none">
+              </label>
+            </div>
+          </div>
+
+          <!-- Method 2: Cloud sync -->
+          <div class="sync-section">
+            <h3 class="sync-section-title">☁️ 云端同步 <span class="sync-badge">推荐</span></h3>
+            <p class="sync-section-desc">使用免费的 Supabase 云服务，实时同步多设备数据</p>
+            <div class="sync-setup" id="syncSetup">
+              <div class="sync-step">
+                <span class="sync-step-num">1</span>
+                <div class="sync-step-content">
+                  <strong>创建免费项目</strong>
+                  <p>访问 <a href="https://supabase.com" target="_blank" class="sync-link">supabase.com</a>，用 GitHub 登录，创建新项目（免费）</p>
+                </div>
+              </div>
+              <div class="sync-step">
+                <span class="sync-step-num">2</span>
+                <div class="sync-step-content">
+                  <strong>创建数据表</strong>
+                  <p>在 SQL Editor 中运行以下 SQL：</p>
+                  <div class="sync-code-block">
+                    <code id="syncSQL">create table if not exists mindflow_sync (
+  id text primary key default 'default',
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table mindflow_sync enable row level security;
+create policy "Allow all" on mindflow_sync for all using (true);</code>
+                    <button class="btn btn-sm btn-outline" id="btnCopySQL">复制</button>
+                  </div>
+                </div>
+              </div>
+              <div class="sync-step">
+                <span class="sync-step-num">3</span>
+                <div class="sync-step-content">
+                  <strong>填写连接信息</strong>
+                  <p>在项目 Settings → API 中找到以下信息：</p>
+                  <div class="sync-fields">
+                    <div class="sync-field">
+                      <label>Project URL</label>
+                      <input type="text" id="syncUrl" class="modal-input" placeholder="https://xxxxx.supabase.co">
+                    </div>
+                    <div class="sync-field">
+                      <label>Anon Key</label>
+                      <input type="text" id="syncKey" class="modal-input" placeholder="eyJhbGci...">
+                    </div>
+                    <div class="sync-field">
+                      <label>同步密钥（自定义，所有设备保持一致）</label>
+                      <input type="text" id="syncRoom" class="modal-input" placeholder="my-secret-key-123">
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="sync-actions">
+                <button class="btn btn-primary" id="btnSaveSync">💾 保存配置</button>
+                <button class="btn btn-outline" id="btnSyncNow" style="display:none">🔄 立即同步</button>
+                <button class="btn btn-outline btn-danger" id="btnClearSync" style="display:none">断开连接</button>
+              </div>
+              <div class="sync-status" id="syncStatus"></div>
+            </div>
+          </div>
+
+          <!-- PWA Install hint -->
+          <div class="sync-section">
+            <h3 class="sync-section-title">📱 安装到手机</h3>
+            <p class="sync-section-desc">将此页面部署到网上后，用手机浏览器打开，点击「添加到主屏幕」即可像 App 一样使用</p>
+            <div class="sync-hint">
+              <p>🍎 <strong>iPhone</strong>: Safari 打开 → 点底部分享按钮 → 添加到主屏幕</p>
+              <p>🤖 <strong>Android</strong>: Chrome 打开 → 点右上角菜单 → 添加到主屏幕</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Modal: Task Detail / Breakdown -->
+    <div class="modal-overlay" id="taskModal">
+      <div class="modal" id="taskModalContent">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modalTitle">任务拆解</h2>
+          <button class="modal-close" id="modalClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <!-- Task Info -->
+          <div class="modal-section">
+            <label class="modal-label">任务名称</label>
+            <input type="text" class="modal-input" id="modalTaskName" placeholder="任务名称">
+          </div>
+
+          <!-- Category Selection -->
+          <div class="modal-section">
+            <label class="modal-label">分类</label>
+            <div class="category-picker" id="categoryPicker">
+              <button class="cat-btn" data-category="quick">⚡ 立即做</button>
+              <button class="cat-btn" data-category="scheduled">📅 安排做</button>
+              <button class="cat-btn" data-category="someday">💭 以后看</button>
+              <button class="cat-btn" data-category="trash">🗑️ 不重要</button>
+            </div>
+          </div>
+
+          <!-- Task Type for smart breakdown -->
+          <div class="modal-section">
+            <label class="modal-label">任务类型 <span class="label-hint">（选择类型自动生成拆解模板）</span></label>
+            <div class="type-picker" id="typePicker">
+              <button class="type-btn" data-type="research">🔍 研究类</button>
+              <button class="type-btn" data-type="shopping">🛒 购物类</button>
+              <button class="type-btn" data-type="habit">🏃 习惯类</button>
+              <button class="type-btn" data-type="project">📦 项目类</button>
+              <button class="type-btn" data-type="learn">📚 学习类</button>
+              <button class="type-btn" data-type="custom">✏️ 自定义</button>
+            </div>
+          </div>
+
+          <!-- Sub-steps -->
+          <div class="modal-section">
+            <label class="modal-label">拆解步骤 <span class="label-hint">（拆到不需要思考就能开始的程度）</span></label>
+            <div class="substeps" id="substepsList">
+              <!-- Steps rendered here -->
+            </div>
+            <button class="btn btn-ghost" id="btnAddStep">
+              + 添加步骤
+            </button>
+          </div>
+
+          <!-- Notes -->
+          <div class="modal-section">
+            <label class="modal-label">备注</label>
+            <textarea class="modal-textarea" id="modalNotes" placeholder="任何补充信息..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" id="modalCancel">取消</button>
+          <button class="btn btn-primary" id="modalSave">💾 保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Pick Today Tasks -->
+    <div class="modal-overlay" id="pickModal">
+      <div class="modal modal-pick" id="pickModalContent">
+        <div class="modal-header">
+          <h2 class="modal-title">✨ 选择今日聚焦任务</h2>
+          <button class="modal-close" id="pickModalClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="pick-hint">最多选3个任务作为今天的聚焦目标，建议最多1个困难任务</p>
+          <div class="pick-list" id="pickList">
+            <!-- Available tasks rendered here -->
+          </div>
+          <div class="pick-empty" id="pickEmpty" style="display:none;">
+            <div class="empty-icon">📭</div>
+            <div class="empty-desc">没有可选的任务，先去收件箱分类一些任务吧</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span class="pick-count" id="pickCount">已选 0/3</span>
+          <button class="btn btn-outline" id="pickCancel">取消</button>
+          <button class="btn btn-primary" id="pickConfirm">确定</button>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- Toast Notification -->
+    <div class="toast-container" id="toastContainer"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
