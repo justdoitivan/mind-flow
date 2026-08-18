@@ -1,9 +1,9 @@
-const CACHE_NAME = 'mindflow-v2';
+const CACHE_NAME = 'mindflow-v3.0.1';
 const ASSETS = [
   './',
   './index.html',
-  './style.css',
-  './app.js',
+  './style.css?v=3.0.1',
+  './app.js?v=3.0.1',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

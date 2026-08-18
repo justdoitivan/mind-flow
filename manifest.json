@@ -1,7 +1,7 @@
 {
   "name": "心流 MindFlow",
   "short_name": "心流",
-  "description": "快速捕获想法，智能拆解任务，每日聚焦三件事",
+  "description": "快速收下所有念头，每天推进一条主线，安心结束今天",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0a0a12",
