@@ -18,6 +18,7 @@
   let settlementStatus = 'progressed';
   let editingSettlement = false;
   let syncTimer = null;
+  let syncInterval = null;
   let syncInFlight = false;
   let syncAgain = false;
 
@@ -37,7 +38,7 @@
       todayIds: [],
       todayDate: getTodayStr(),
       todayProgress: 'not_started',
-      todayUpdatedAt: Date.now(),
+      todayUpdatedAt: 0,
       dailyLogs: [],
       updatedAt: Date.now(),
     };
@@ -46,6 +47,7 @@
   function normalizeState(input) {
     const base = defaultState();
     const source = input && typeof input === 'object' ? input : {};
+    const sourceUpdatedAt = Number(source.updatedAt) || 0;
     const normalized = {
       ...base,
       ...source,
@@ -58,27 +60,41 @@
         steps: Array.isArray(task.steps) ? task.steps : [],
         notes: task.notes || '',
         completed: task.category === 'done' || Boolean(task.completed),
-        createdAt: Number(task.createdAt) || Date.now(),
-        updatedAt: Number(task.updatedAt) || Number(task.createdAt) || Date.now(),
+        createdAt: Number(task.createdAt) || sourceUpdatedAt || 0,
+        updatedAt: Number(task.updatedAt) || Number(task.createdAt) || sourceUpdatedAt || 0,
       })) : [],
       deletedTaskIds: source.deletedTaskIds && typeof source.deletedTaskIds === 'object' ? source.deletedTaskIds : {},
       todayIds: Array.isArray(source.todayIds) ? source.todayIds : [],
+      todayDate: source.todayDate || getTodayStr(),
+      todayProgress: source.todayProgress || 'not_started',
+      todayUpdatedAt: Number(source.todayUpdatedAt) || 0,
       dailyLogs: Array.isArray(source.dailyLogs) ? source.dailyLogs : [],
+      updatedAt: sourceUpdatedAt,
     };
-
-    if (normalized.todayDate !== getTodayStr()) {
-      normalized.todayDate = getTodayStr();
-      normalized.todayIds = [];
-      normalized.todayProgress = 'not_started';
-      normalized.todayUpdatedAt = Date.now();
-    }
 
     const taskIds = new Set(normalized.tasks.map(task => task.id));
     normalized.todayIds = normalized.todayIds.filter(id => taskIds.has(id)).slice(0, 3);
     normalized.dailyLogs = normalized.dailyLogs
       .filter(log => log && log.date)
-      .map(log => ({ ...log, updatedAt: Number(log.updatedAt) || Number(log.settledAt) || Date.now() }));
+      .map(log => ({ ...log, updatedAt: Number(log.updatedAt) || Number(log.settledAt) || 0 }));
     return normalized;
+  }
+
+  function ensureCurrentDay() {
+    const today = getTodayStr();
+    if (state.todayDate === today) return false;
+    state.todayDate = today;
+    state.todayIds = [];
+    state.todayProgress = 'not_started';
+    state.todayUpdatedAt = 0;
+    return true;
+  }
+
+  function touchToday() {
+    const now = Date.now();
+    const previous = Number(state.todayUpdatedAt) || 0;
+    state.todayDate = getTodayStr();
+    state.todayUpdatedAt = Math.max(now, previous + 1);
   }
 
   function loadState() {
@@ -96,10 +112,10 @@
   }
 
   function persistState(options = {}) {
-    const { sync = true, touch = true } = options;
+    const { sync = true, touch = true, syncDelay = 900 } = options;
     if (touch) state.updatedAt = Date.now();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (sync) scheduleCloudSync();
+    if (sync) scheduleCloudSync(syncDelay);
   }
 
   function genId() {
@@ -164,26 +180,29 @@
   function toggleComplete(id) {
     const task = getTask(id);
     if (!task) return;
+    const isPrimary = state.todayIds[0] === id;
     if (task.category === 'done') {
       task.category = 'inbox';
       task.completed = false;
-      if (state.todayIds[0] === id) state.todayProgress = 'progressed';
+      if (isPrimary) state.todayProgress = 'progressed';
     } else {
       task.category = 'done';
       task.completed = true;
       task.steps.forEach(step => { step.done = true; });
-      if (state.todayIds[0] === id) state.todayProgress = 'completed';
+      if (isPrimary) state.todayProgress = 'completed';
       showToast('✅ 完成了，今天已经很棒');
     }
     task.updatedAt = Date.now();
-    state.todayUpdatedAt = Date.now();
-    persistState();
+    if (isPrimary) touchToday();
+    persistState({ syncDelay: isPrimary ? 50 : 900 });
     renderAll();
   }
 
   function moveToTrashOrDelete(id) {
     const task = getTask(id);
     if (!task) return;
+    const wasToday = state.todayIds.includes(id);
+    const wasPrimary = state.todayIds[0] === id;
     if (task.category === 'trash') {
       if (!window.confirm('永久删除这条事项？删除后无法恢复。')) return;
       state.tasks = state.tasks.filter(item => item.id !== id);
@@ -191,16 +210,15 @@
       state.deletedTaskIds[id] = Date.now();
       showToast('已永久删除');
     } else {
-      const wasPrimary = state.todayIds[0] === id;
       task.category = 'trash';
       task.completed = false;
       task.updatedAt = Date.now();
       state.todayIds = state.todayIds.filter(taskId => taskId !== id);
       if (wasPrimary) state.todayProgress = 'not_started';
-      state.todayUpdatedAt = Date.now();
       showToast('已经放下，不再占用今天');
     }
-    persistState();
+    if (wasToday) touchToday();
+    persistState({ syncDelay: wasToday ? 50 : 900 });
     renderAll();
   }
 
@@ -220,8 +238,8 @@
     const primary = getTask(state.todayIds[0]);
     if (!primary) return;
     state.todayProgress = primary.category === 'done' ? 'completed' : 'progressed';
-    state.todayUpdatedAt = Date.now();
-    persistState();
+    touchToday();
+    persistState({ syncDelay: 50 });
     renderAll();
     showToast('🌱 已记下：今天有推进');
   }
@@ -346,8 +364,8 @@
         const wasPrimary = index === 0;
         state.todayIds.splice(index, 1);
         if (wasPrimary) state.todayProgress = 'not_started';
-        state.todayUpdatedAt = Date.now();
-        persistState();
+        touchToday();
+        persistState({ syncDelay: 50 });
         renderAll();
       });
     }
@@ -404,7 +422,7 @@
       primary.steps.forEach(step => { step.done = true; });
     }
     state.todayProgress = settlementStatus;
-    state.todayUpdatedAt = Date.now();
+    touchToday();
     const now = Date.now();
     const record = {
       date: getTodayStr(),
@@ -420,7 +438,7 @@
     if (existingIndex >= 0) state.dailyLogs[existingIndex] = record;
     else state.dailyLogs.unshift(record);
     editingSettlement = false;
-    persistState();
+    persistState({ syncDelay: 50 });
     renderAll();
     showToast('🌙 今天已经结算，剩下的属于明天');
   }
@@ -569,9 +587,9 @@
     state.todayIds = [...pickSelected];
     if (oldPrimary !== state.todayIds[0]) state.todayProgress = getTask(state.todayIds[0])?.category === 'done' ? 'completed' : 'not_started';
     state.todayDate = getTodayStr();
-    state.todayUpdatedAt = Date.now();
+    touchToday();
     editingSettlement = false;
-    persistState();
+    persistState({ syncDelay: 50 });
     closePickModal();
     switchView('today');
     renderAll();
@@ -668,6 +686,15 @@
     syncTimer = window.setTimeout(() => cloudSync(), delay);
   }
 
+  function restartSyncPolling() {
+    window.clearInterval(syncInterval);
+    syncInterval = null;
+    if (!hasSyncConfig()) return;
+    syncInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') cloudSync();
+    }, 30000);
+  }
+
   async function supabaseRequest(method, config, body) {
     const base = `${config.url}/rest/v1/mindflow_sync`;
     const url = method === 'GET' ? `${base}?id=eq.${encodeURIComponent(config.room)}` : base;
@@ -707,9 +734,14 @@
       if (!existing || Number(log.updatedAt) >= Number(existing.updatedAt)) logMap.set(log.date, { ...log });
     });
 
-    const localTodayTime = Number(local.todayUpdatedAt) || Number(local.updatedAt) || 0;
-    const remoteTodayTime = Number(remote.todayUpdatedAt) || Number(remote.updatedAt) || 0;
-    const todaySource = remoteTodayTime > localTodayTime ? remote : local;
+    const localTodayTime = Number(local.todayUpdatedAt) || 0;
+    const remoteTodayTime = Number(remote.todayUpdatedAt) || 0;
+    let todaySource;
+    if (local.todayDate !== remote.todayDate) {
+      todaySource = remote.todayDate > local.todayDate ? remote : local;
+    } else {
+      todaySource = remoteTodayTime > localTodayTime ? remote : local;
+    }
     return normalizeState({
       ...local,
       tasks,
@@ -735,6 +767,7 @@
     try {
       const rows = await supabaseRequest('GET', config);
       if (rows[0]?.data) state = mergeStates(state, rows[0].data);
+      ensureCurrentDay();
       state.updatedAt = Date.now();
       await supabaseRequest('POST', config, {
         id: config.room,
@@ -753,6 +786,17 @@
         syncAgain = false;
         scheduleCloudSync(200);
       }
+    }
+  }
+
+  function refreshCurrentState() {
+    if (hasSyncConfig()) {
+      scheduleCloudSync(50);
+      return;
+    }
+    if (ensureCurrentDay()) {
+      persistState({ sync: false });
+      renderAll();
     }
   }
 
@@ -821,6 +865,7 @@
         return;
       }
       saveSyncConfig(config);
+      restartSyncPolling();
       renderSyncUI();
       showToast('自动同步已经开启');
       cloudSync();
@@ -829,6 +874,7 @@
     document.getElementById('btnClearSync').addEventListener('click', () => {
       if (!window.confirm('断开这台设备的自动同步？本地数据会保留。')) return;
       localStorage.removeItem(SYNC_CONFIG_KEY);
+      restartSyncPolling();
       document.getElementById('syncUrl').value = '';
       document.getElementById('syncKey').value = '';
       document.getElementById('syncRoom').value = '';
@@ -847,14 +893,17 @@
       }
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') scheduleCloudSync(150);
+      if (document.visibilityState === 'visible') refreshCurrentState();
     });
-    window.addEventListener('focus', () => scheduleCloudSync(150));
+    window.addEventListener('focus', refreshCurrentState);
+    window.addEventListener('online', refreshCurrentState);
   }
 
   function init() {
     bindEvents();
+    if (!hasSyncConfig() && ensureCurrentDay()) persistState({ sync: false });
     renderAll();
+    restartSyncPolling();
     if (hasSyncConfig()) scheduleCloudSync(300);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
