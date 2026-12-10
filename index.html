@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.0.2">
+  <link rel="stylesheet" href="style.css?v=3.0.3">
 </head>
 <body>
   <div id="app">
@@ -150,9 +150,9 @@
             </div>
             <div class="sync-status" id="syncStatus"></div>
             <div class="sync-fields">
-              <div class="sync-field"><label for="syncUrl">Supabase Project URL</label><input type="url" id="syncUrl" class="modal-input" placeholder="https://xxxxx.supabase.co"></div>
-              <div class="sync-field"><label for="syncKey">Anon Key</label><input type="password" id="syncKey" class="modal-input" placeholder="eyJhbGci..."></div>
-              <div class="sync-field"><label for="syncRoom">同步空间密钥</label><div class="field-with-button"><input type="text" id="syncRoom" class="modal-input" placeholder="建议使用一串无法猜到的随机字符"><button class="btn btn-outline" id="btnGenerateRoom">随机生成</button></div></div>
+              <div class="sync-field"><label for="syncUrl">Supabase Project URL</label><div class="sync-input-actions"><input type="url" id="syncUrl" class="modal-input" placeholder="https://xxxxx.supabase.co"><button type="button" class="btn btn-outline" data-copy-sync="syncUrl" aria-label="复制 Supabase Project URL">复制</button></div></div>
+              <div class="sync-field"><label for="syncKey">Anon Key</label><div class="sync-input-actions"><input type="password" id="syncKey" class="modal-input" placeholder="eyJhbGci..."><button type="button" class="btn btn-outline" id="btnToggleSyncKey" aria-controls="syncKey" aria-pressed="false">显示</button><button type="button" class="btn btn-outline" data-copy-sync="syncKey" aria-label="复制 Anon Key">复制</button></div></div>
+              <div class="sync-field"><label for="syncRoom">同步空间密钥</label><div class="sync-input-actions"><input type="text" id="syncRoom" class="modal-input" placeholder="建议使用一串无法猜到的随机字符"><button type="button" class="btn btn-outline" data-copy-sync="syncRoom" aria-label="复制同步空间密钥">复制</button><button type="button" class="btn btn-outline" id="btnGenerateRoom">随机生成</button></div></div>
             </div>
             <div class="sync-actions"><button class="btn btn-primary" id="btnSaveSync">保存并开始自动同步</button><button class="btn btn-outline btn-danger" id="btnClearSync" hidden>断开同步</button></div>
             <p class="privacy-note">同步空间密钥相当于这份数据的密码，请不要公开，也不要在当前数据库规则下记录高度敏感信息。</p>
@@ -211,6 +211,6 @@ for all using (true) with check (true);</code><button class="btn btn-sm btn-outl
 
     <div class="toast-container" id="toastContainer"></div>
   </div>
-  <script src="app.js?v=3.0.2"></script>
+  <script src="app.js?v=3.0.3"></script>
 </body>
 </html>

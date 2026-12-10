@@ -442,6 +442,9 @@ kbd {
 .sync-code-block .btn { position: absolute; top: 8px; right: 8px; }
 .sync-fields { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .sync-field label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+.sync-input-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sync-input-actions .modal-input { flex: 1 1 180px; min-width: 0; }
+.sync-input-actions .btn { flex: 0 0 auto; }
 .sync-status { margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
 .sync-status.success { color: var(--success); }
 .sync-status.error { color: var(--danger); }

@@ -849,6 +849,28 @@
       navigator.clipboard?.writeText(document.getElementById('syncSQL').textContent)
         .then(() => showToast('建表 SQL 已复制'));
     });
+    document.getElementById('btnToggleSyncKey').addEventListener('click', event => {
+      const input = document.getElementById('syncKey');
+      const showing = input.type === 'password';
+      input.type = showing ? 'text' : 'password';
+      event.currentTarget.textContent = showing ? '隐藏' : '显示';
+      event.currentTarget.setAttribute('aria-pressed', String(showing));
+    });
+    document.querySelectorAll('[data-copy-sync]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const input = document.getElementById(button.dataset.copySync);
+        if (!input.value) { showToast('这里还没有内容'); return; }
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+          await navigator.clipboard.writeText(input.value);
+          showToast('已复制，请妥善保管');
+        } catch (_) {
+          input.focus();
+          input.select();
+          showToast('无法自动复制，请长按选中的内容手动复制');
+        }
+      });
+    });
     document.getElementById('btnGenerateRoom').addEventListener('click', () => {
       const bytes = new Uint8Array(18);
       crypto.getRandomValues(bytes);
